@@ -319,6 +319,9 @@
 html,body{margin:0!important;padding:0!important}
 body{display:block!important;min-height:0!important;overflow-x:hidden;background:#fff!important}
 .preview-shell{margin:0 auto}
+.screen-canvas{box-shadow:none!important;border-radius:0!important}
+.screen-canvas{height:auto!important}
+.mobile-container{height:auto!important;padding:10px 6px!important;border-radius:0!important;box-shadow:none!important}
 </style>
 </head>
 
@@ -396,7 +399,7 @@ body{display:block!important;min-height:0!important;overflow-x:hidden;background
             const scale = Math.min(1.5, document.documentElement.clientWidth / cssWidth);
             screenCanvas.style.setProperty("--preview-scale", scale);
             previewShell.style.width = `${cssWidth * scale}px`;
-            previewShell.style.height = `${cssHeight * scale}px`;
+            previewShell.style.height = `${screenCanvas.offsetHeight * scale}px`;
         }
 
         fitPreview();
