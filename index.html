@@ -174,7 +174,7 @@ function enviar(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const {info,add,menos,pag}=b.dataset;
-  if(pag){$('iframe').src=pag+'?v=3';$('#pagina').showModal()}
+  if(pag){$('iframe').src=pag+'?v=4';$('#pagina').showModal()}
   if(info)ficha(P[info].d);
   if(add){cart[add]=(cart[add]||0)+1;barra();if($('#carro').open)carro();else{b.textContent='✓';setTimeout(()=>b.textContent='+',900)}}
   if(menos){if(--cart[menos]<1)delete cart[menos];barra();carro()}
