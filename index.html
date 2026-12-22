@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Biofarmex Store</title>
+<style>
+:root{--azul:#0066cc;--verde:#248a3d;--tinta:#1a1d20;--fondo:#f4f6f9;--gris:#5a626a;--promo:#ffb703}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.4 system-ui,sans-serif;background:var(--fondo);color:var(--tinta);padding-bottom:90px}
+header{position:sticky;top:0;z-index:1;background:var(--azul);color:#fff;padding:12px}
+h1{font-size:22px;margin-bottom:8px}
+input,select{width:100%;padding:10px;border:0;border-radius:8px;font:inherit;margin-top:6px;background:#fff;color:var(--tinta)}
+main,.in{max-width:560px;margin:auto}
+article{background:#fff;margin:10px;padding:12px;border-radius:10px}
+.top{display:flex;gap:12px;align-items:center}
+.top img{width:72px;height:72px;object-fit:contain}
+h2{font-size:17px}
+button{font:inherit;border:0;border-radius:8px;padding:8px 14px;background:var(--azul);color:#fff;min-height:40px}
+.link{background:none;color:var(--azul);padding:0}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e3e7ec;padding-top:8px;margin-top:8px}
+small{color:var(--gris)}
+.promo{background:var(--promo);border-radius:4px;padding:1px 6px;font-size:13px;font-weight:600}
+nav{display:flex;gap:8px;margin-bottom:4px}
+nav button{flex:1;background:#fff;color:var(--azul);font-weight:600}
+iframe{display:block;width:100%;height:74vh;border:0;margin-top:10px}
+#barra{position:fixed;bottom:0;left:0;right:0;border-radius:0;background:var(--verde);padding:16px 16px calc(16px + env(safe-area-inset-bottom));font-weight:600}
+dialog{margin:auto;width:min(100% - 16px,540px);max-height:90vh;border:0;border-radius:14px;padding:16px}
+dialog::backdrop{background:#0008}
+dialog img{display:block;max-width:100%;margin:10px auto}
+dialog h3{font-size:15px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{border-bottom:1px solid #e3e7ec;padding:4px 0}
+td+td{text-align:right}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Biofarmex Store</h1>
+<nav><button data-pag="PROMO_MAX.html">Descuentos</button><button data-pag="INFO.html">Envíos y pedidos</button></nav>
+<input id="q" type="search" placeholder="Buscar producto, fórmula o uso" aria-label="Buscar">
+<select id="cat" aria-label="Filtrar"><option value="">Todos los productos</option><option value="*">Promociones de la semana</option></select>
+</div></header>
+<main id="lista"><article>Cargando productos…</article></main>
+<button id="barra">Ver carrito</button>
+<dialog id="info"></dialog>
+<dialog id="carro"></dialog>
+<dialog id="pagina"><button data-cerrar>Cerrar</button><iframe title="Información de la tienda"></iframe></dialog>
+<script>
+const WA='5215617524444';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+const $$=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:n%1?2:0,maximumFractionDigits:n%1?2:0});
+const red=n=>Math.round(n*100)/100;
+// precio con descuento: siempre redondeado al entero de arriba
+const unit=(x,d)=>Math.ceil(red(x.vet*(1-(x.promo?.4:d))));
+let P=[],F={},cart={};
+try{cart=JSON.parse(localStorage.getItem('bfx'))||{}}catch(e){}
+
+async function cargar(){
+  const get=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw u;return r.text()};
+  const [c,i,pr]=await Promise.all(['item-code.json','item-info.json','promos.csv'].map(get));
+  const info={};JSON.parse(i).forEach(x=>info[norm(x.nombre)]=x);
+  const promos=new Set(pr.split(/[\s,;"]+/).filter(Boolean));
+  P=JSON.parse(c).map(p=>{
+    const d=info[norm(p.name)]||{nombre:p.name};
+    const f=p.format.filter(x=>Number(x.price)>0).map(x=>{
+      const k=x.code+'|'+p.name+'|'+x.unit;
+      return F[k]={k,code:x.code,unit:x.unit,nombre:p.name,vet:red(x.price),promo:promos.has(String(x.code))};
+    });
+    return {d,f,t:norm([p.name,d.info,(d.tags||[]).join(' '),JSON.stringify(d.formula||'')].join(' '))};
+  }).filter(p=>p.f.length).sort((a,b)=>a.d.nombre.localeCompare(b.d.nombre));
+  for(const k in cart)if(!F[k])delete cart[k];
+  [...new Set(P.flatMap(p=>p.d.tags||[]))].sort().forEach(t=>$('#cat').add(new Option(t,t)));
+  lista();barra();
+}
+
+// textImg; si falta o falla, intenta con img; si también falla, se oculta
+const img=d=>{const a=d.textImg||d.img;return a?`<img loading="lazy" src="${esc(a)}" data-alt="${esc(d.textImg?d.img||'':'')}" alt="${esc(d.nombre)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()">`:''};
+
+function lista(){
+  const q=norm($('#q').value),c=$('#cat').value;
+  $('#lista').innerHTML=P.map((p,n)=>{
+    if(!p.t.includes(q)||(c==='*'?!p.f.some(f=>f.promo):c&&!(p.d.tags||[]).includes(c)))return '';
+    return `<article><div class="top">${img(p.d)}<div><h2>${esc(p.d.nombre)}</h2><button class="link" data-info="${n}">Ver información</button></div></div>`+
+    p.f.map(f=>`<div class="fila"><div>${esc(f.unit)} ${f.promo?'<span class="promo">Promo 40%</span>':''}<br><small>Precio veterinario ${$$(f.vet)}</small>${f.promo?`<br><b>${$$(unit(f,.4))}</b>`:''}</div><button data-add="${esc(f.k)}">Agregar</button></div>`).join('')+'</article>';
+  }).join('')||'<article>No hay productos con esa búsqueda. Prueba otra palabra.</article>';
+}
+
+function ficha(d){
+  const fo=d.formula||{};
+  $('#info').innerHTML=`<button data-cerrar>Cerrar</button>${img(d)}<h2>${esc(d.nombre)}</h2><p>${esc(d.info||'Información no disponible.')}</p>`+
+  (d.dosis?`<h3>Dosis</h3><p>${esc(d.dosis)}</p>`:'')+
+  (fo.rows?.length?`<h3>Fórmula</h3><small>${esc(fo.header)}</small><table>${fo.rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`:'')+
+  (d.tags?.length?`<h3>Etiquetas</h3><p>${d.tags.map(esc).join(', ')}</p>`:'');
+  $('#info').showModal();
+}
+
+// El rango se mide con el total ya descontado (las promos suman al total).
+function calcular(){
+  const items=Object.entries(cart).map(([k,n])=>({...F[k],n}));
+  const total=d=>red(items.reduce((s,x)=>s+unit(x,d)*x.n,0));
+  const d=total(.4)>=7000?.4:total(.3)>=3000?.3:.2;
+  // Precio veterinario que falta (en productos sin promo) para el siguiente nivel
+  let falta=0,sig=0;
+  if(d<.4&&items.some(x=>!x.promo)){sig=d===.2?.3:.4;falta=((sig===.3?3000:7000)-total(sig))/(1-sig)}
+  return {items,d,total:total(d),falta,sig};
+}
+
+function barra(){
+  try{localStorage.setItem('bfx',JSON.stringify(cart))}catch(e){}
+  const r=calcular(),n=r.items.reduce((s,x)=>s+x.n,0);
+  $('#barra').textContent=n?`Ver carrito (${n}) · ${$$(r.total)}`:'Carrito vacío';
+}
+
+function carro(){
+  const r=calcular();
+  $('#carro').innerHTML='<button data-cerrar>Seguir comprando</button><h2>Tu carrito</h2>'+
+  (r.items.length?r.items.map(x=>`<div class="fila"><div><b>${esc(x.nombre)}</b> ${esc(x.unit)}<br><small>${$$(unit(x,r.d))} c/u (-${(x.promo?.4:r.d)*100}%)</small></div><div style="white-space:nowrap"><button data-menos="${esc(x.k)}" aria-label="Quitar uno">−</button> ${x.n} <button data-add="${esc(x.k)}" aria-label="Agregar uno">+</button></div></div>`).join('')+
+  `<div class="fila"><b>Total (nivel ${r.d*100}%)</b><b>${$$(r.total)}</b></div>`+
+  (r.falta>0?`<p><small>Agrega ${$$(r.falta)} más (a precio veterinario) y obtén ${r.sig*100}% de descuento.</small></p>`:'')+
+  `<p><small>${r.total>6000?'Tu pedido tiene envío gratis.':'Envío gratis en compras sobre $6,000.'}</small></p>
+  <input id="nom" placeholder="Tu nombre (opcional)" style="border:1px solid #ccd">
+  <button data-enviar style="width:100%;margin-top:10px;background:var(--verde)">Enviar pedido por WhatsApp</button>
+  <button data-vaciar style="width:100%;margin-top:10px;background:none;color:#c0262c;border:1px solid #c0262c">Vaciar carrito</button>`
+  :'<p>Agrega productos para cotizar.</p>');
+}
+
+function enviar(){
+  const r=calcular(),nom=$('#nom').value.trim();
+  const txt=['*Pedido Biofarmex Store*',nom&&'Cliente: '+nom,'',
+    ...r.items.map(x=>`${x.n} x ${x.nombre} ${x.unit} (cód. ${x.code})${x.promo?' PROMO':''}: ${$$(red(unit(x,r.d)*x.n))}`),
+    '',`Descuento por volumen: ${r.d*100}%`,`*Total: ${$$(r.total)}*`].filter(l=>l!==''&&l!==0).join('\n');
+  location.href=`https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {info,add,menos,pag}=b.dataset;
+  if(pag){$('iframe').src=pag;$('#pagina').showModal()}
+  if(info)ficha(P[info].d);
+  if(add){cart[add]=(cart[add]||0)+1;barra();if($('#carro').open)carro();else{b.textContent='Agregado';setTimeout(()=>b.textContent='Agregar',900)}}
+  if(menos){if(--cart[menos]<1)delete cart[menos];barra();carro()}
+  if('cerrar' in b.dataset)b.closest('dialog').close();
+  if('enviar' in b.dataset)enviar();
+  if('vaciar' in b.dataset&&confirm('¿Vaciar el carrito?')){cart={};barra();carro()}
+  if(b.id==='barra'){carro();$('#carro').showModal()}
+});
+$('#q').oninput=lista;$('#cat').onchange=lista;
+cargar().catch(()=>$('#lista').innerHTML='<article>No se pudieron cargar los datos. Abre el sitio desde un servidor web (no con doble clic) y revisa que item-code.json, item-info.json y promos.csv estén junto a index.html.</article>');
+</script>
+</body>
+</html>
