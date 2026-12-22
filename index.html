@@ -16,9 +16,9 @@ main,.in{max-width:560px;margin:auto}
 article{background:#fff;margin:10px;padding:12px;border-radius:10px}
 .prod{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .prod>div{min-width:0}
-.prod h2{overflow-wrap:anywhere;min-width:0}
+.prod h2{overflow-wrap:break-word;min-width:0;font-size:15px}
 .nombre{display:flex;justify-content:space-between;align-items:flex-start;gap:4px}
-.ib{flex:none;width:40px;padding:0;display:grid;place-items:center;background:none;color:var(--azul)}
+.ib{flex:none;width:32px;padding:0;display:grid;place-items:center;background:none;color:var(--azul)}
 .prod img{display:block;width:100%;height:110px;object-fit:contain}
 .prod .fila{margin:0;padding:6px 0}
 .prod .fila:first-child{border-top:0;padding-top:0}
@@ -46,6 +46,8 @@ nav #wa{position:relative;background:#12a85f;color:#fff}
 #chat a{display:block;text-align:center;background:#12a85f;color:#fff;border-radius:20px;padding:10px;text-decoration:none;font-weight:600}
 #chatx{float:right;background:none;color:var(--gris);padding:0;min-width:32px;min-height:32px}
 [hidden]{display:none!important}
+.acciones{display:flex;gap:8px;margin-bottom:8px}
+.acciones button{flex:1;padding:6px 4px;font-size:14px;white-space:nowrap}
 #barra{position:fixed;right:max(16px,calc(50% - 280px));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;min-width:56px;height:56px;padding:0 16px;border-radius:28px;background:var(--verde);box-shadow:0 3px 10px #0005;font-weight:600}
 dialog{margin:auto;width:min(100% - 16px,540px);max-height:90vh;border:0;border-radius:14px;padding:16px}
 dialog::backdrop{background:#0008}
@@ -138,7 +140,7 @@ function barra(){
 
 function carro(){
   const r=calcular();
-  $('#carro').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px"><button data-cerrar>Seguir comprando</button><button data-consulta>Pedir información</button></div><h2>Tu carrito</h2>'+
+  $('#carro').innerHTML='<div class="acciones"><button data-cerrar>Seguir comprando</button><button data-consulta>Pedir información</button></div>'+
   (r.items.length?r.items.map(x=>`<div class="fila"><div><b>${esc(x.nombre)}</b> ${esc(x.unit)}<br><small>${$$(unit(x,r.d))} c/u (-${(x.promo?.4:r.d)*100}%)</small></div><div style="white-space:nowrap"><button data-menos="${esc(x.k)}" aria-label="Quitar uno">−</button> ${x.n} <button data-add="${esc(x.k)}" aria-label="Agregar uno">+</button></div></div>`).join('')+
   `<div class="fila"><b>Total (nivel ${r.d*100}%)</b><b>${$$(r.total)}</b></div>`+
   (r.falta>0?`<p><small>Agrega ${$$(r.falta)} más (a precio veterinario) y obtén ${r.sig*100}% de descuento.</small></p>`:'')+
