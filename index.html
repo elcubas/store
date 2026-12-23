@@ -101,7 +101,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperC
 const $$=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:n%1?2:0,maximumFractionDigits:n%1?2:0});
 const red=n=>Math.round(n*100)/100;
 // precio con descuento: siempre redondeado al entero de arriba
-const unit=(x,d)=>Math.ceil(red(x.vet*(1-(x.promo?.4:d))));
+const unit=(x,d)=>Math.ceil(x.vet*(1-(x.promo?.4:d))-1e-7);
 let P=[],F={},cart={};
 try{cart=JSON.parse(localStorage.getItem('bfx'))||{}}catch(e){}
 
@@ -114,7 +114,7 @@ async function cargar(){
     const d=info[norm(p.name)]||{nombre:p.name};
     const f=p.format.filter(x=>Number(x.price)>0).map(x=>{
       const k=x.code+'|'+p.name+'|'+x.unit;
-      return F[k]={k,code:x.code,unit:x.unit,nombre:p.name,vet:red(x.price),promo:promos.has(String(x.code))};
+      return F[k]={k,code:x.code,unit:x.unit,nombre:p.name,vet:Number(x.price),promo:promos.has(String(x.code))};
     });
     return {d,f,t:norm([p.name,d.info,(d.tags||[]).join(' '),JSON.stringify(d.formula||'')].join(' '))};
   }).filter(p=>p.f.length).sort((a,b)=>a.d.nombre.localeCompare(b.d.nombre));
@@ -178,9 +178,8 @@ function consultar(){
 
 function enviar(){
   const r=calcular(),nom=$('#nom').value.trim();
-  const txt=['*Pedido Biofarmex Store*',nom&&'Cliente: '+nom,'',
-    ...r.items.map(x=>`${x.n} x ${x.nombre} ${x.unit} (cód. ${x.code})${x.promo?' PROMO':''}: ${$$(red(unit(x,r.d)*x.n))}`),
-    '',`Descuento por volumen: ${r.d*100}%`,`*Total: ${$$(r.total)}*`].filter(l=>l!==''&&l!==0).join('\n');
+  const txt=[nom&&'Cliente: '+nom,
+    ...r.items.map(x=>`*${x.n} -> ${x.unit} ${x.nombre} :${String(x.code).padStart(4,'0')}`)].filter(Boolean).join('\n');
   location.href=`https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
 }
 
