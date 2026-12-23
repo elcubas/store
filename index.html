@@ -24,11 +24,16 @@ article{background:#fff;margin:10px;padding:12px;border-radius:10px}
 .ib{position:absolute;left:0;bottom:0;width:36px;height:36px;min-height:36px;border-radius:50%;padding:0;display:grid;place-items:center;background:#fffd;color:var(--azul)}
 .datos{flex:1;min-width:0}
 .niveles{display:grid;grid-template-columns:repeat(3,minmax(0,58px));gap:2px;margin-top:2px}
-.niveles span{border-radius:5px;text-align:center;font-size:12px;font-weight:700;line-height:1.2;padding:2px 0;white-space:nowrap}
-.niveles i{display:block;font-style:normal;font-weight:400;font-size:10px}
-.n20{background:#dcf4e1;color:#14401f}
-.n30{background:#97d8a6;color:#0f3319}
+.niveles span{border-radius:5px;text-align:center;font-size:13px;font-weight:700;line-height:1.2;padding:4px 0;white-space:nowrap}
+.n20{background:#ffe27a;color:#3d2f00}
+.n30{background:#ff9f43;color:#3a1a00}
 .n40{background:#1d7434;color:#fff}
+.total{flex-wrap:wrap}
+.total .niveles{grid-template-columns:repeat(3,auto);gap:3px;margin:0 0 0 auto}
+.total .niveles span{min-width:54px;padding:5px 6px}
+.total i{display:block;font-style:normal;font-weight:400;font-size:11px}
+.total .off{background:#e6e8eb;color:#6b7178;font-weight:400}
+.total .activo{outline:2px solid var(--tinta);outline-offset:1px}
 .mas{flex:none;width:36px;padding:0;font-size:24px;font-weight:600}
 h2{font-size:17px}
 button{font:inherit;border:0;border-radius:8px;padding:8px 14px;background:var(--azul);color:#fff;min-height:40px}
@@ -123,7 +128,7 @@ function lista(){
   $('#lista').innerHTML=P.map((p,n)=>{
     if(!p.t.includes(q)||(c==='*'?!p.f.some(f=>f.promo):c&&!(p.d.tags||[]).includes(c)))return '';
     return `<article class="prod"><div><h2>${esc(p.d.nombre)}</h2><div class="foto">${img(p.d)}<button class="ib" data-info="${n}" aria-label="Información de ${esc(p.d.nombre)}" title="Información"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg></button></div></div><div>`+
-    p.f.map(f=>`<div class="fila"><div class="datos"><div>${esc(f.unit)} <small>${f.promo?`<s>${$$(f.vet)}</s>`:$$(f.vet)}</small> ${f.promo?'<span class="promo">Promo</span>':''}</div><div class="niveles">${(f.promo?[40]:[20,30,40]).map(d=>`<span class="n${d}"><i>-${d}%</i>${$$(unit(f,d/100))}</span>`).join('')}</div></div><button class="mas" data-add="${esc(f.k)}" aria-label="Agregar ${esc(p.d.nombre+' '+f.unit)}">+</button></div>`).join('')+'</div></article>';
+    p.f.map(f=>`<div class="fila"><div class="datos"><div>${esc(f.unit)} ${f.promo?'<span class="promo">Promo</span>':''}</div><div class="niveles">${(f.promo?[40]:[20,30,40]).map(d=>`<span class="n${d}" title="Precio con ${d}% de descuento">${$$(unit(f,d/100))}</span>`).join('')}</div></div><button class="mas" data-add="${esc(f.k)}" aria-label="Agregar ${esc(p.d.nombre+' '+f.unit)}">+</button></div>`).join('')+'</div></article>';
   }).join('')||'<article>No hay productos con esa búsqueda. Prueba otra palabra.</article>';
 }
 
@@ -141,10 +146,7 @@ function calcular(){
   const items=Object.entries(cart).map(([k,n])=>({...F[k],n}));
   const total=d=>red(items.reduce((s,x)=>s+unit(x,d)*x.n,0));
   const d=total(.4)>=7000?.4:total(.3)>=3000?.3:.2;
-  // Precio veterinario que falta (en productos sin promo) para el siguiente nivel
-  let falta=0,sig=0;
-  if(d<.4&&items.some(x=>!x.promo)){sig=d===.2?.3:.4;falta=((sig===.3?3000:7000)-total(sig))/(1-sig)}
-  return {items,d,total:total(d),falta,sig};
+  return {items,d,total:total(d),niveles:[.2,.3,.4].map(n=>({n,monto:total(n)}))};
 }
 
 function barra(){
@@ -158,8 +160,7 @@ function carro(){
   const r=calcular();
   $('#carro').innerHTML='<div class="acciones"><button data-cerrar>Seguir comprando</button><button data-consulta>Pedir información</button></div>'+
   (r.items.length?r.items.map(x=>`<div class="fila"><div><b>${esc(x.nombre)}</b> ${esc(x.unit)}<br><small>${$$(unit(x,r.d))} c/u (-${(x.promo?.4:r.d)*100}%)</small></div><div style="white-space:nowrap"><button data-menos="${esc(x.k)}" aria-label="Quitar uno">−</button> ${x.n} <button data-add="${esc(x.k)}" aria-label="Agregar uno">+</button></div></div>`).join('')+
-  `<div class="fila"><b>Total (nivel ${r.d*100}%)</b><b>${$$(r.total)}</b></div>`+
-  (r.falta>0?`<p><small>Agrega ${$$(r.falta)} más (a precio veterinario) y obtén ${r.sig*100}% de descuento.</small></p>`:'')+
+  `<div class="fila total"><b>Total (nivel ${r.d*100}%)</b><div class="niveles">${r.niveles.map(x=>`<span class="${x.n===r.d?`n${x.n*100} activo`:'off'}" ${x.n===r.d?'aria-current="true"':''} title="Total con ${x.n*100}% de descuento"><i>-${x.n*100}%</i>${$$(x.monto)}</span>`).join('')}</div></div>`+
   `<p><small>${r.total>6000?'Tu pedido tiene envío gratis.':'Envío gratis en compras sobre $6,000.'}</small></p>
   <input id="nom" placeholder="Tu nombre (opcional)" style="border:1px solid #ccd">
   <button data-enviar style="width:100%;margin-top:10px;background:var(--verde)">Enviar pedido por WhatsApp</button>
