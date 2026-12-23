@@ -69,6 +69,9 @@ nav #wa{position:relative;background:#12a85f;color:#fff}
 #info .x{position:sticky;top:0;float:right;margin-left:8px}
 h1{display:flex;align-items:center;gap:6px}
 h1 img{height:32px;width:auto;background:#fff;border-radius:6px;padding:2px}
+/* con una ventana abierta, la página de atrás no se desplaza */
+html:has(dialog[open]){overflow:hidden}
+dialog,dialog::backdrop{overscroll-behavior:contain}
 #barra{position:fixed;right:max(16px,calc(50% - 200px));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;min-width:56px;height:56px;padding:0 16px;border-radius:28px;background:var(--verde);box-shadow:0 3px 10px #0005;font-weight:600}
 dialog{margin:auto;width:min(100% - 16px,540px);max-height:90vh;border:0;border-radius:14px;padding:16px}
 dialog::backdrop{background:#0008}
