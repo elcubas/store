@@ -140,10 +140,21 @@ const img=d=>{const a=d.textImg||d.img;return a?`<img loading="lazy" src="${esc(
 // botón ⓘ compartido por las tarjetas
 const ib=(p,n)=>`<button class="ib" data-info="${n}" aria-label="Información de ${esc(p.d.nombre)}" title="Información"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg></button>`;
 
+// las promos se cierran tras 5 s sin tocar ni desplazar la página
+let reloj;
+function programarCierre(){
+  clearTimeout(reloj);
+  if($('#promos').hidden)return;
+  // no cierra mientras hay una ventana abierta (ficha o carrito)
+  reloj=setTimeout(()=>$('dialog[open]')?programarCierre():verPromos(false),5000);
+}
+['click','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>programarCierre(),{passive:true}));
+
 function verPromos(abrir){
   $('#promos').hidden=!abrir;
   $('#ver').textContent=abrir?'▼':'▶';
   $('#ver').setAttribute('aria-expanded',abrir);
+  programarCierre();
 }
 
 function ofertas(){
