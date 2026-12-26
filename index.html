@@ -72,6 +72,16 @@ h1 img{height:32px;width:auto;background:#fff;border-radius:6px;padding:2px}
 /* con una ventana abierta, la página de atrás no se desplaza */
 html:has(dialog[open]){overflow:hidden}
 dialog,dialog::backdrop{overscroll-behavior:contain}
+#promos{max-width:400px;margin:10px auto 0;padding:0 10px}
+#ver{flex:none;width:44px;padding:0;background:var(--promo);color:var(--tinta)}
+.ofertas{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:6px}
+.oferta{display:flex;flex-direction:column;align-items:center;text-align:center;margin:0;padding:8px 4px}
+.oferta h2{font-size:13px;overflow-wrap:break-word;max-width:100%;margin-bottom:auto}
+.oferta .foto{align-self:stretch}
+.oferta img{display:block;width:100%;height:90px;object-fit:contain}
+.oferta .promo{position:absolute;right:0;bottom:-6px;color:var(--tinta)}
+.compra{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:8px;font-size:14px}
+.compra .n40{display:block;border-radius:5px;padding:3px 8px;font-weight:700}
 #barra{position:fixed;right:max(16px,calc(50% - 200px));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;min-width:56px;height:56px;padding:0 16px;border-radius:28px;background:var(--verde);box-shadow:0 3px 10px #0005;font-weight:600}
 dialog{margin:auto;width:min(100% - 16px,540px);max-height:90vh;border:0;border-radius:14px;padding:16px}
 dialog::backdrop{background:#0008}
@@ -85,8 +95,9 @@ td+td{text-align:right}
 <body>
 <header><div class="in">
 <div class="titulo"><h1><img src="logo.webp" alt="Biofarmex"> Store</h1><nav><button id="wa" aria-label="Chat por WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg><span id="globo" hidden>1</span></button><button data-pag="PROMO_MAX.html" aria-label="Descuentos" title="Descuentos"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/></svg></button><button data-pag="INFO.html" aria-label="Envíos y pedidos" title="Envíos y pedidos"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg></button></nav></div>
-<div class="buscar"><input id="q" type="search" placeholder="Buscar producto, fórmula o uso" aria-label="Buscar"><div class="filtro"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg><select id="cat" aria-label="Filtrar"><option value="">Todos los productos</option><option value="*">Promociones de la semana</option></select></div></div>
+<div class="buscar"><input id="q" type="search" placeholder="Buscar producto o uso" aria-label="Buscar"><button id="ver" aria-controls="promos" aria-expanded="false" aria-label="Promociones de la semana" title="Promociones de la semana" hidden>▶</button><div class="filtro"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg><select id="cat" aria-label="Filtrar"><option value="">Todos los productos</option><option value="*">Promociones de la semana</option></select></div></div>
 </div></header>
+<section id="promos" aria-label="Promociones de la semana" hidden><div class="ofertas"></div></section>
 <main id="lista"><article>Cargando productos…</article></main>
 <button id="barra" aria-label="Carrito vacío"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l3 12h11l3-8H6M9 21h.01M18 21h.01"/></svg></button>
 <div id="chat" hidden><button id="chatx" aria-label="Cerrar chat">✕</button><b>Biofarmex Store</b><p>¡Hola! ¿Necesitas información de algún producto?</p><a target="_blank" rel="noopener" href="https://wa.me/5215617524444?text=Hola%2C%20necesito%20informaci%C3%B3n%20sobre%20un%20producto">Iniciar chat</a></div>
@@ -120,11 +131,26 @@ async function cargar(){
   }).filter(p=>p.f.length).sort((a,b)=>a.d.nombre.localeCompare(b.d.nombre));
   for(const k in cart)if(!F[k])delete cart[k];
   [...new Set(P.flatMap(p=>p.d.tags||[]))].sort().forEach(t=>$('#cat').add(new Option(t,t)));
-  lista();barra();
+  ofertas();lista();barra();
 }
 
 // textImg; si falta o falla, intenta con img; si también falla, se oculta
 const img=d=>{const a=d.textImg||d.img;return a?`<img loading="lazy" src="${esc(a)}" data-alt="${esc(d.textImg?d.img||'':'')}" alt="${esc(d.nombre)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()">`:''};
+
+// botón ⓘ compartido por las tarjetas
+const ib=(p,n)=>`<button class="ib" data-info="${n}" aria-label="Información de ${esc(p.d.nombre)}" title="Información"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg></button>`;
+
+function verPromos(abrir){
+  $('#promos').hidden=!abrir;
+  $('#ver').textContent=abrir?'▼':'▶';
+  $('#ver').setAttribute('aria-expanded',abrir);
+}
+
+function ofertas(){
+  const t=P.flatMap((p,n)=>p.f.filter(f=>f.promo).map(f=>`<article class="oferta"><h2>${esc(p.d.nombre)}</h2><div class="foto">${img(p.d)}${ib(p,n)}<span class="promo">Promo</span></div><div class="compra"><div>${esc(f.unit)}<span class="n40">${$$(unit(f,.4))}</span></div><button class="mas" data-add="${esc(f.k)}" aria-label="Agregar ${esc(p.d.nombre+' '+f.unit)}">+</button></div></article>`));
+  $('.ofertas').innerHTML=t.join('');
+  $('#ver').hidden=!t.length;
+}
 
 function lista(){
   const q=norm($('#q').value),c=$('#cat').value;
@@ -194,11 +220,12 @@ document.addEventListener('click',e=>{
   if('enviar' in b.dataset)enviar();
   if('consulta' in b.dataset)consultar();
   if('vaciar' in b.dataset&&confirm('¿Vaciar el carrito?')){cart={};barra();carro()}
+  if(b.id==='ver'){verPromos($('#promos').hidden);scrollTo(0,0)}
   if(b.id==='wa'){$('#chat').hidden=!$('#chat').hidden;$('#globo').hidden=true}
   if(b.id==='chatx')$('#chat').hidden=true;
   if(b.id==='barra'){carro();$('#carro').showModal()}
 });
-$('#q').oninput=lista;$('#cat').onchange=()=>{$('.filtro').classList.toggle('activo',!!$('#cat').value);lista();scrollTo(0,0)};
+$('#q').oninput=()=>{verPromos(false);lista()};$('#cat').onchange=()=>{$('.filtro').classList.toggle('activo',!!$('#cat').value);verPromos(false);lista();scrollTo(0,0)};
 // aviso de chat: a los 5 s, una vez por visita
 function ding(){
   try{
